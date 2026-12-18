@@ -1,159 +1,83 @@
-TESTES.md
+Registro de Testes — API de Chamados (SQLite)
 
-Registro de Testes Manuais — Swagger UI
+Registro dos testes executados manualmente via Swagger UI (/apidocs/) na API de chamados com persistência em SQLite (instance/chamados.db), incluindo reinicializações do servidor entre as etapas para comprovar a persistência dos dados e o isolamento entre registros.
 
-Testes executados manualmente pela interface Swagger UI (/apidocs/), utilizando a especificação Swagger 2.0 (/apispec_1.json) com o servidor Flask recém-iniciado e armazenamento em memória.
+Chamados cadastrados para os testes
 
-Passo 1 — Listar sem registros
-
-Operação executada: GET /chamados
-
-Resultado esperado: Status HTTP 200 e array JSON vazio ([]).
-
-Status e resultado observados: Status HTTP 200 e corpo [].
-
-Situação: Sucesso
-
-Passo 2 — Cadastrar dois chamados diferentes
-
-Operação executada: POST /chamados (duas requisições distintas)
-
-JSON enviado (Chamado 1):
+Chamado 1 (id: 1 — Luis):
 
 {
-  "titulo": "Impressora sem conexão",
-  "descricao": "A impressora do laboratório não aparece na rede.",
-  "solicitante": "Ana",
-  "prioridade": "media"
+  "id": 1,
+  "titulo": "Computador com adware",
+  "descricao": "computador com virus.",
+  "solicitante": "Luis",
+  "prioridade": "alta",
+  "status": "aberto"
 }
 
-JSON enviado (Chamado 2):
+Chamado 2 (id: 2 — Marcos):
 
 {
-  "titulo": "Computador não liga",
-  "descricao": "A máquina da recepção não dá sinal de energia.",
-  "solicitante": "Carlos",
-  "prioridade": "alta"
+  "id": 2,
+  "titulo": "Computador com adware",
+  "descricao": "computador com virus.",
+  "solicitante": "Marcos",
+  "prioridade": "media",
+  "status": "aberto"
 }
 
-Resultado esperado: Status HTTP 201 em ambos os cadastros, com identificadores (id) distintos e status inicial definido como "aberto".
+1. Cadastro e persistência após reiniciar a API
 
-Status e resultado observados:
+Operação: POST /chamados (cadastro do chamado do Luis, id: 1, e do chamado do Marcos, id: 2).
 
-Primeiro cadastro: Status HTTP 201, retornado com "id": 1 e "status": "aberto".
+Verificação: Reinicialização do servidor Flask (Ctrl + C e uv run flask --app app run --host=0.0.0.0 --port=5000), seguida de consulta com GET /chamados e GET /chamados/1.
 
-Segundo cadastro: Status HTTP 201, retornado com "id": 2 e "status": "aberto".
+Resultado esperado: Status HTTP 201 em ambos os cadastros com status: "aberto" e IDs gerados pelo SQLite; após reiniciar a API, status HTTP 200 mantendo os dois chamados salvos.
 
-Situação: Sucesso
-
-Passo 3 — Listar os chamados
-
-Operação executada: GET /chamados
-
-Resultado esperado: Status HTTP 200 contendo um array JSON com os dois chamados cadastrados.
-
-Status e resultado observados: Status HTTP 200, retornando o array com os registros de id: 1 e id: 2.
+Resultado obtido: Status HTTP 201 nos dois cadastros (id: 1 para Luis e id: 2 para Marcos) e status HTTP 200 após reiniciar a API, confirmando a persistência dos registros no SQLite.
 
 Situação: Sucesso
 
-Passo 4 — Consultar cada chamado pelo ID
+2. Atualização persistida, isolamento e reinicialização
 
-Operação executada: GET /chamados/1 e GET /chamados/2
+Operação: PUT /chamados/1
 
-Resultado esperado: Status HTTP 200 e os dados correspondentes a cada identificador consultado.
-
-Status e resultado observados:
-
-GET /chamados/1: Status HTTP 200 com os dados completos do chamado de id: 1 (solicitante Ana).
-
-GET /chamados/2: Status HTTP 200 com os dados completos do chamado de id: 2 (solicitante Carlos).
-
-Situação: Sucesso
-
-Passo 5 — Atualizar o primeiro chamado
-
-Operação executada: PUT /chamados/1
-
-JSON enviado:
+Corpo enviado:
 
 {
-  "titulo": "Impressora sem conexão - Resolvido",
-  "descricao": "A impressora voltou a responder após reiniciar o switch.",
-  "solicitante": "Ana",
-  "status": "resolvido",
-  "prioridade": "media"
+  "titulo": "Computador com adware - Limpeza concluída",
+  "descricao": "computador com virus removido após análise.",
+  "solicitante": "Luis",
+  "prioridade": "alta",
+  "status": "resolvido"
 }
 
-Resultado esperado: Status HTTP 200, preservação do mesmo id (1) e retorno do chamado com os campos atualizados.
+Verificação: Reinicialização da API, seguida de GET /chamados/1, GET /chamados/2 e GET /chamados.
 
-Status e resultado observados: Status HTTP 200, mantendo "id": 1 e refletindo os novos valores de titulo, descricao e status ("resolvido").
+Resultado esperado: Status HTTP 200 preservando o id: 1, dados atualizados mantidos após reiniciar a API e o chamado id: 2 (Marcos) inalterado.
 
-Situação: Sucesso
-
-Passo 6 — Consultar os dois chamados novamente
-
-Operação executada: GET /chamados/1 e GET /chamados/2
-
-Resultado esperado: Status HTTP 200 em ambas as consultas, com o primeiro chamado atualizado e o segundo preservado sem alterações.
-
-Status e resultado observados:
-
-GET /chamados/1: Status HTTP 200 exibindo os dados atualizados no Passo 5.
-
-GET /chamados/2: Status HTTP 200 exibindo os dados originais intactos.
+Resultado obtido: Status HTTP 200 no PUT /chamados/1 mantendo id: 1; após reiniciar a API, GET /chamados/1 retornou 200 com os dados atualizados e GET /chamados/2 retornou 200 com os dados originais de Marcos preservados.
 
 Situação: Sucesso
 
-Passo 7 — Excluir o primeiro chamado
+3. Exclusão persistida e reinicialização
 
-Operação executada: DELETE /chamados/1
+Operação: DELETE /chamados/1
 
-Resultado esperado: Status HTTP 204, sem corpo na resposta.
+Verificação: Reinicialização da API, seguida de GET /chamados/1 e GET /chamados.
 
-Status e resultado observados: Status HTTP 204 e corpo de resposta vazio.
+Resultado esperado: Status HTTP 204 sem corpo na exclusão; após reiniciar a API, GET /chamados/1 retorna 404 com mensagem JSON de não encontrado e o chamado id: 2 (Marcos) permanece intacto.
 
-Situação: Sucesso
-
-Passo 8 — Consultar o chamado excluído
-
-Operação executada: GET /chamados/1
-
-Resultado esperado: Status HTTP 404 e mensagem JSON informando que o chamado não foi encontrado.
-
-Status e resultado observados: Status HTTP 404 e corpo {"mensagem": "Chamado não encontrado"}.
+Resultado obtido: Status HTTP 204 (sem corpo) na exclusão do id: 1; após reiniciar a API, GET /chamados/1 retornou 404 e GET /chamados retornou 200 contendo apenas o chamado id: 2 (Marcos).
 
 Situação: Sucesso
 
-Passo 9 — Listar novamente
+4. Consulta, atualização e exclusão de IDs inexistentes
 
-Operação executada: GET /chamados
+Operações: GET /chamados/999999, PUT /chamados/999999 (com JSON válido) e DELETE /chamados/999999.
 
-Resultado esperado: Status HTTP 200 retornando um array contendo apenas o segundo chamado (id: 2).
+Resultado esperado: Status HTTP 404 com mensagem JSON em todas as operações, sem criar novos registros nem alterar os existentes.
 
-Status e resultado observados: Status HTTP 200 retornando somente o registro de id: 2.
-
-Situação: Sucesso
-
-Passo 10 — Atualizar e excluir um ID inexistente
-
-Operação executada: PUT /chamados/9999 e DELETE /chamados/9999
-
-JSON enviado no PUT:
-
-{
-  "titulo": "Chamado inexistente",
-  "descricao": "Teste de atualização para ID que não existe.",
-  "solicitante": "Teste",
-  "status": "aberto",
-  "prioridade": "baixa"
-}
-
-Resultado esperado: Status HTTP 404 em ambas as operações, sem criar novos registros nem alterar os existentes.
-
-Status e resultado observados:
-
-PUT /chamados/9999: Status HTTP 404 e corpo {"mensagem": "Chamado não encontrado"}.
-
-DELETE /chamados/9999: Status HTTP 404 e corpo {"mensagem": "Chamado não encontrado"}.
+Resultado obtido: Status HTTP 404 com mensagem JSON ("Chamado não encontrado") em todas as três operações, sem afetar o chamado id: 2.
 
 Situação: Sucesso

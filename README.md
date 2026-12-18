@@ -1,52 +1,98 @@
-API de Chamados de Suporte
+API de Chamados de Suporte (SQLite + Flask + Flasgger)
 
-Estudante
+API REST em Python com Flask e persistência em SQLite para gerenciamento de chamados de suporte, documentada com Flasgger (Swagger 2.0).
 
-Gyan Carlos Mateus de Oliveira
+Requisitos e Instalação
 
-Objetivo do Projeto
+Python 3.11+
 
-API REST desenvolvida em Python com Flask e gerenciada com uv para cadastro, listagem, consulta, atualização e exclusão de chamados de suporte em memória, com documentação interativa gerada pelo Flasgger (Swagger 2.0).
+uv instalado
 
-Instalação das Dependências
+Clone o repositório e instale as dependências do projeto:
 
-Com o uv instalado e o repositório clonado, instale as dependências do projeto com:
+uv sync
 
-uv sync --locked
+Inicialização do Banco de Dados
 
-Execução da Aplicação
+O schema do banco está definido em schema.sql e o arquivo local do banco é criado em instance/chamados.db (pasta ignorada pelo Git via .gitignore). Para criar ou garantir a tabela sem apagar registros já existentes:
 
-Para iniciar o servidor localmente ou no GitHub Codespaces, execute:
+uv run flask --app app init-db
+
+Execução da API
+
+Inicie o servidor Flask:
 
 uv run flask --app app run --host=0.0.0.0 --port=5000
 
-Documentação Interativa (Swagger / Flasgger)
+Documentação Interativa (Swagger UI)
 
-Swagger UI: /apidocs/ (ex.: http://localhost:5000/apidocs/)
+Com a API em execução, acesse:
 
-Especificação Swagger 2.0 (JSON): /apispec_1.json (ex.: http://localhost:5000/apispec_1.json)
+Swagger UI: http://localhost:5000/apidocs/ (ou a URL encaminhada na porta 5000 no GitHub Codespaces com /apidocs/ no final)
+
+Especificação JSON: http://localhost:5000/apispec_1.json
 
 Endpoints Disponíveis
 
-GET / — Verifica se a API está em funcionamento (200).
+Método
 
-POST /chamados — Cadastra um novo chamado em memória com id incremental e status inicial "aberto" (201).
+Rota
 
-GET /chamados — Lista todos os chamados cadastrados ou retorna [] quando não houver registros (200).
+Descrição
 
-GET /chamados/{id} — Consulta um chamado específico pelo seu identificador (200 ou 404).
+GET
 
-PUT /chamados/{id} — Atualiza os campos titulo, descricao, solicitante, status e prioridade preservando o id (200 ou 404).
+/
 
-DELETE /chamados/{id} — Remove o chamado correspondente pelo identificador (204 sem corpo ou 404).
+Verifica se a API está em funcionamento (200).
 
-Exemplo de Cadastro (POST /chamados)
+POST
 
-curl -i -X POST http://localhost:5000/chamados \
-  -H "Content-Type: application/json" \
-  -d '{
-    "titulo": "Impressora sem conexão",
-    "descricao": "A impressora do laboratório não aparece na rede.",
-    "solicitante": "Ana",
-    "prioridade": "media"
-  }'
+/chamados
+
+Cadastra um novo chamado no SQLite com status inicial "aberto" (201).
+
+GET
+
+/chamados
+
+Lista todos os chamados cadastrados (200). Retorna [] se não houver registros.
+
+GET
+
+/chamados/<id>
+
+Consulta um chamado por ID (200 ou 404).
+
+PUT
+
+/chamados/<id>
+
+Atualiza título, descrição, solicitante, prioridade e status, preservando o ID (200 ou 404).
+
+DELETE
+
+/chamados/<id>
+
+Exclui o chamado do banco (204 sem corpo ou 404).
+
+Exemplos de JSON
+
+Cadastro (POST /chamados)
+
+{
+  "titulo": "Computador com adware",
+  "descricao": "computador com virus.",
+  "solicitante": "Luis",
+  "prioridade": "alta"
+}
+
+Atualização (PUT /chamados/<id>)
+
+{
+  "titulo": "Computador com adware - Limpeza concluída",
+  "descricao": "computador com virus removido após análise.",
+  "solicitante": "Luis",
+  "prioridade": "alta",
+  "status": "resolvido"
+}
